@@ -6,118 +6,212 @@
 <title>AMS Planner 0.2</title>
 <style>
 *{box-sizing:border-box}
-body{background:#0b1016;color:#edf3fa;margin:auto;
-max-width:760px;padding:20px;font:16px Arial,sans-serif}
-header{display:flex;align-items:center;
-justify-content:space-between}
-h1{color:#39df91;font-size:30px}
-h2{font-size:19px}
-small,p{color:#a8b8c8;line-height:1.55}
-section{background:#151e28;border:1px solid #293847;
-border-radius:20px;padding:18px;margin:15px 0}
-button,select,textarea,input{font:inherit}
-button,select{border:0;border-radius:12px;
-padding:13px;background:#293847;color:white}
-button{cursor:pointer}
-.primary{background:#39df91;color:#092219;width:100%;
-font-weight:bold;font-size:18px;margin-top:12px}
-textarea{width:100%;background:#0b121a;color:white;
-border:1px solid #395068;padding:14px;
-border-radius:12px;line-height:1.6;resize:vertical}
-input[type=file]{width:100%;color:#9eafbf}
-input::file-selector-button{border:0;padding:12px;
-border-radius:10px;background:#35475a;color:white}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);
-gap:8px}
-.slot{text-align:center;background:#0c141e;
-border-radius:14px;padding:10px 3px;overflow-wrap:anywhere}
-.spool{width:48px;height:48px;margin:10px auto;
-border-radius:50%;border:3px solid #627384;
-background:radial-gradient(circle,#111923 17%,
-#8996a6 18% 24%,var(--c) 25% 60%,#354253 61%);
-box-shadow:0 3px 12px #0005}
-.card{background:#202d3b;border-radius:14px;
-margin:10px 0;padding:14px;line-height:1.6}
-.green{color:#39df91}
+body{background:#101820;color:white;font:16px Arial;max-width:750px;margin:auto;padding:20px}
+h1{color:#39df91}
+section{background:#202c38;padding:16px;border-radius:16px;margin:15px 0}
+textarea{width:100%;background:#101820;color:white;padding:12px;border-radius:10px;font:16px Arial}
+button,select{background:#39df91;color:#102018;border:0;padding:14px;border-radius:10px;font-size:16px}
+button{width:100%;margin-top:12px;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{text-align:center;overflow-wrap:anywhere}
+.spool{width:46px;height:46px;border:6px solid #64748b;border-radius:50%;margin:10px auto}
+.card{background:#304050;padding:12px;border-radius:10px;margin:10px 0}
+small{color:#b4c3d0}
 .warn{color:#ffc665}
-.error{color:#ff8585}
-#count{font-size:36px;font-weight:bold;color:#39df91}
-#status{white-space:pre-wrap;overflow-wrap:anywhere}
-footer{text-align:center;font-size:13px;color:#8596aa}
 </style>
 </head>
 <body>
-<header>
-<h1>AMS Planner</h1>
+<h1>AMS Planner 0.2</h1>
 <select id="lang">
-<option value="ru">RU</option>
-<option value="en">EN</option>
+<option value="ru">Русский</option>
+<option value="en">English</option>
 </select>
-</header>
-<small>Bambu Lab · v0.2 BETA</small>
-
 <section>
 <h2 data-ru="Загрузка файла" data-en="Import file"></h2>
 <input type="file" id="file" accept=".gcode,.3mf">
 <p id="status"></p>
-<small data-ru="G-code или нарезанный 3MF. Обработка на устройстве."
-data-en="G-code or sliced 3MF. Processed locally."></small>
 </section>
-
 <section>
-<h2 data-ru="Последовательность печати"
-data-en="Print sequence"></h2>
-<p data-ru="Одна строка — один этап. Необязательный номер слоя указывается после @."
-data-en="One step per line. Optional layer number after @."></p>
-<textarea id="input" rows="7" spellcheck="false">A1 Чёрный
+<h2 data-ru="Последовательность цветов" data-en="Color sequence"></h2>
+<textarea id="seq" rows="8">A1 Чёрный
 A2 Красный
 A3 Жёлтый
 A4 Серый
 A1 Белый
 A2 Синий</textarea>
-<button id="run" class="primary"
-data-ru="Рассчитать замены"
-data-en="Calculate swaps"></button>
+<button id="run" data-ru="Рассчитать замены" data-en="Calculate swaps"></button>
 </section>
-
 <section>
-<h2 data-ru="Начальная загрузка AMS"
-data-en="Initial AMS loading"></h2>
+<h2 data-ru="Начальная загрузка AMS" data-en="Initial AMS loading"></h2>
 <div id="slots" class="grid"></div>
 </section>
-
 <section>
 <h2 data-ru="Количество замен" data-en="Spool swaps"></h2>
-<div id="count">—</div>
-<div id="results"></div>
+<h1 id="count"></h1>
+<div id="result"></div>
 </section>
-
-<section>
-<small class="warn"
-data-ru="Предварительный расчёт. Проверь назначение слотов, слои и паузы в Bambu Studio. Программа не изменяет G-code и не управляет принтером."
-data-en="Preliminary estimate. Verify slots, layers and pauses in Bambu Studio. This tool does not modify G-code or control your printer."></small>
-</section>
-<footer>AMS Planner · Open Source · MIT · 0.2</footer>
-
+<p class="warn" data-ru="Предварительный расчёт. Проверь слоты и паузы в Bambu Studio. G-code не изменяется." data-en="Preliminary estimate. Verify slots and pauses. G-code is not modified."></p>
 <script>
-const $=id=>document.getElementById(id)
-const tr=(ru,en)=>$('lang').value==='ru'?ru:en
-let imported=false
+const $=id=>document.getElementById(id);
+const tr=(a,b)=>$('lang').value==='ru'?a:b;
+let imported=false;
 
-function translate(){
- document.documentElement.lang=$('lang').value
- document.querySelectorAll('[data-ru]').forEach(e=>{
-  e.textContent=tr(e.dataset.ru,e.dataset.en)
- })
- calculate()
+function add(p,t,s,c=''){
+ const e=document.createElement(t);
+ e.textContent=s;
+ e.className=c;
+ p.appendChild(e);
+ return e;
 }
 
-function color(name){
- const hex=name.match(/#[0-9a-f]{6}/i)
- if(hex)return hex[0]
- const colors={
- 'чёрный':'#141414','черный':'#141414',
- 'black':'#141414','белый':'#ffffff',
- 'white':'#ffffff','красный':'#ee3949',
- 'red':'#ee3949','жёлтый':'#ffce23',
- 'желтый':'#ffce23','yello
+function color(s){
+ return s.match(/#[0-9a-f]{6}/i)?.[0]||({
+ 'чёрный':'#111111',
+ 'черный':'#111111',
+ 'белый':'#ffffff',
+ 'красный':'#ff3333',
+ 'жёлтый':'#ffdd00',
+ 'желтый':'#ffdd00',
+ 'серый':'#999999',
+ 'синий':'#2266ff',
+ 'зелёный':'#22cc66',
+ 'оранжевый':'#ff8800',
+ 'black':'#111111',
+ 'white':'#ffffff',
+ 'red':'#ff3333',
+ 'yellow':'#ffdd00',
+ 'blue':'#2266ff',
+ 'gray':'#999999'
+ })[s.toLowerCase()]||'#64748b';
+}
+
+function calculate(){
+ $('slots').replaceChildren();
+ $('result').replaceChildren();
+ $('count').textContent='—';
+ const slots={},initial={},changes=[];
+ let prev='',layer=0,n=0;
+ try{
+ for(const line of $('seq').value.split(/\r?\n/)){
+ if(!line.trim())continue;
+ n++;
+ const m=line.trim().match(/^A([1-4])\s+([^@]+?)(?:\s*@(\d+))?$/i);
+ if(!m)throw Error('Invalid step: '+n);
+ const a='A'+m[1],c=m[2].trim(),l=Number(m[3]||0);
+ if(!c||(l&&l<layer))throw Error('Invalid layer: '+n);
+ if(!(a in slots))initial[a]=c;
+ else if(slots[a].toLowerCase()!==c.toLowerCase())
+ changes.push({a,old:slots[a],c,n,prev,l:l>layer&&layer>0?l:0});
+ slots[a]=c;
+ prev=a;
+ layer=l||layer;
+ }
+ if(!n)throw Error('Empty sequence');
+ for(let i=1;i<=4;i++){
+ const a='A'+i,c=initial[a]||'—';
+ const b=add($('slots'),'div',a,'slot');
+ add(b,'div','','spool').style.background=color(c);
+ add(b,'small',c);
+ }
+ $('count').textContent=changes.length;
+ if(imported)add($('result'),'p',tr('Назначение слотов условное.','Provisional slot mapping.'),'warn');
+ for(const x of changes){
+ const b=add($('result'),'div','','card');
+ add(b,'b',tr('Перед этапом ','Before step ')+x.n);
+ add(b,'p',x.a+': '+x.old+' → '+x.c);
+ add(b,'small',x.prev===x.a?
+ tr('Проверь выгрузку активного слота.','Verify active slot unloading.'):
+ x.l?tr('Проверь паузу перед слоем ','Check pause before layer ')+x.l:
+ tr('Точный слой паузы неизвестен.','Exact pause layer unknown.'));
+ }
+ }catch(e){add($('result'),'p',e.message,'warn')}
+}
+
+function scan(s){
+ let layer=0,last=-1,out=[],colors=[];
+ for(const line of s.split(/\r?\n/)){
+ let m=line.match(/^;\s*filament_colou?r\s*=\s*(.+)/i);
+ if(m)colors=m[1].split(';');
+ m=line.trim().match(/^;\s*layer num\/total_layer_count:\s*(\d+)/i);
+ if(m)layer=+m[1];
+ m=line.trim().match(/^T(\d+)\s*(?:;.*)?$/i);
+ if(!m||+m[1]>=254)continue;
+ const t=+m[1];
+ if(t>15)throw Error('Unsupported tool T'+t);
+ if(t===last)continue;
+ last=t;
+ out.push([t,layer]);
+ if(out.length>5000)throw Error('Too many changes');
+ }
+ if(!out.length)throw Error('No tool commands found');
+ return out.map(([t,l])=>
+ `A${t%4+1} T${t} ${colors[t]||''} @${l}`).join('\n');
+}
+
+async function unpack(b){
+ const v=new DataView(b);
+ const u=i=>v.getUint16(i,true);
+ const d=i=>v.getUint32(i,true);
+ let e=b.byteLength-22,files=[];
+ while(e>=0&&e>=b.byteLength-65557&&d(e)!==0x06054b50)e--;
+ if(e<0||d(e)!==0x06054b50)throw Error('ZIP error');
+ let p=d(e+16);
+ for(let i=0;i<u(e+10);i++){
+ if(d(p)!==0x02014b50)throw Error('ZIP error');
+ const n=u(p+28);
+ const name=new TextDecoder().decode(new Uint8Array(b,p+46,n));
+ if(/\.gcode$/i.test(name)){
+ const h=d(p+42);
+ if(d(h)!==0x04034b50||(u(p+8)&1))throw Error('ZIP error');
+ files.push({name,start:h+30+u(h+26)+u(h+28),size:d(p+20),raw:d(p+24),method:u(p+10)});
+ }
+ p+=46+n+u(p+30)+u(p+32);
+ }
+ if(!files.length)throw Error(tr('Сначала нарежь модель.','Slice the model first.'));
+ let f=files[0];
+ if(files.length>1){
+ const n=prompt(files.map((x,i)=>(i+1)+' '+x.name).join('\n'),'1');
+ f=files[Number(n)-1];
+ if(!f)throw Error('No plate selected');
+ }
+ const max=32*1024*1024;
+ if(f.raw>max||f.start+f.size>b.byteLength)throw Error('File limit');
+ const data=b.slice(f.start,f.start+f.size);
+ if(f.method===0)return new TextDecoder().decode(data);
+ if(f.method!==8||!window.DecompressionStream)throw Error('Use plain G-code');
+ const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+ let chunks=[],size=0;
+ while(true){
+ const {value,done}=await reader.read();
+ if(done)break;
+ size+=value.length;
+ if(size>max){await reader.cancel();throw Error('File limit')}
+ chunks.push(value);
+ }
+ if(size!==f.raw)throw Error('ZIP size error');
+ return new Blob(chunks).text();
+}
+
+$('file').onchange=async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ try{
+ if(f.size>32*1024*1024)throw Error('32 MB limit');
+ const s=/\.3mf$/i.test(f.name)?await unpack(await f.arrayBuffer()):await f.text();
+ $('seq').value=scan(s);
+ imported=true;
+ $('status').textContent=f.name;
+ calculate();
+ }catch(e){$('status').textContent=e.message}
+};
+
+function translate(){
+ document.querySelectorAll('[data-ru]').forEach(e=>e.textContent=tr(e.dataset.ru,e.dataset.en));
+ calculate();
+}
+$('lang').onchange=translate;
+$('run').onclick=calculate;
+translate();
+</script>
+</body>
+</html>
