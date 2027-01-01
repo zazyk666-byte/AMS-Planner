@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMS Planner 0.2</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b1016;color:#edf3fa;margin:auto;
+max-width:760px;padding:20px;font:16px Arial,sans-serif}
+header{display:flex;align-items:center;
+justify-content:space-between}
+h1{color:#39df91;font-size:30px}
+h2{font-size:19px}
+small,p{color:#a8b8c8;line-height:1.55}
+section{background:#151e28;border:1px solid #293847;
+border-radius:20px;padding:18px;margin:15px 0}
+button,select,textarea,input{font:inherit}
+button,select{border:0;border-radius:12px;
+padding:13px;background:#293847;color:white}
+button{cursor:pointer}
+.primary{background:#39df91;color:#092219;width:100%;
+font-weight:bold;font-size:18px;margin-top:12px}
+textarea{width:100%;background:#0b121a;color:white;
+border:1px solid #395068;padding:14px;
+border-radius:12px;line-height:1.6;resize:vertical}
+input[type=file]{width:100%;color:#9eafbf}
+input::file-selector-button{border:0;padding:12px;
+border-radius:10px;background:#35475a;color:white}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);
+gap:8px}
+.slot{text-align:center;background:#0c141e;
+border-radius:14px;padding:10px 3px;overflow-wrap:anywhere}
+.spool{width:48px;height:48px;margin:10px auto;
+border-radius:50%;border:3px solid #627384;
+background:radial-gradient(circle,#111923 17%,
+#8996a6 18% 24%,var(--c) 25% 60%,#354253 61%);
+box-shadow:0 3px 12px #0005}
+.card{background:#202d3b;border-radius:14px;
+margin:10px 0;padding:14px;line-height:1.6}
+.green{color:#39df91}
+.warn{color:#ffc665}
+.error{color:#ff8585}
+#count{font-size:36px;font-weight:bold;color:#39df91}
+#status{white-space:pre-wrap;overflow-wrap:anywhere}
+footer{text-align:center;font-size:13px;color:#8596aa}
+</style>
+</head>
+<body>
+<header>
+<h1>AMS Planner</h1>
+<select id="lang">
+<option value="ru">RU</option>
+<option value="en">EN</option>
+</select>
+</header>
+<small>Bambu Lab · v0.2 BETA</small>
+
+<section>
+<h2 data-ru="Загрузка файла" data-en="Import file"></h2>
+<input type="file" id="file" accept=".gcode,.3mf">
+<p id="status"></p>
+<small data-ru="G-code или нарезанный 3MF. Обработка на устройстве."
+data-en="G-code or sliced 3MF. Processed locally."></small>
+</section>
+
+<section>
+<h2 data-ru="Последовательность печати"
+data-en="Print sequence"></h2>
+<p data-ru="Одна строка — один этап. Необязательный номер слоя указывается после @."
+data-en="One step per line. Optional layer number after @."></p>
+<textarea id="input" rows="7" spellcheck="false">A1 Чёрный
+A2 Красный
+A3 Жёлтый
+A4 Серый
+A1 Белый
+A2 Синий</textarea>
+<button id="run" class="primary"
+data-ru="Рассчитать замены"
+data-en="Calculate swaps"></button>
+</section>
+
+<section>
+<h2 data-ru="Начальная загрузка AMS"
+data-en="Initial AMS loading"></h2>
+<div id="slots" class="grid"></div>
+</section>
+
+<section>
+<h2 data-ru="Количество замен" data-en="Spool swaps"></h2>
+<div id="count">—</div>
+<div id="results"></div>
+</section>
+
+<section>
+<small class="warn"
+data-ru="Предварительный расчёт. Проверь назначение слотов, слои и паузы в Bambu Studio. Программа не изменяет G-code и не управляет принтером."
+data-en="Preliminary estimate. Verify slots, layers and pauses in Bambu Studio. This tool does not modify G-code or control your printer."></small>
+</section>
+<footer>AMS Planner · Open Source · MIT · 0.2</footer>
+
+<script>
+const $=id=>document.getElementById(id)
+const tr=(ru,en)=>$('lang').value==='ru'?ru:en
+let imported=false
+
+function translate(){
+ document.documentElement.lang=$('lang').value
+ document.querySelectorAll('[data-ru]').forEach(e=>{
+  e.textContent=tr(e.dataset.ru,e.dataset.en)
+ })
+ calculate()
+}
+
+function color(name){
+ const hex=name.match(/#[0-9a-f]{6}/i)
+ if(hex)return hex[0]
+ const colors={
+ 'чёрный':'#141414','черный':'#141414',
+ 'black':'#141414','белый':'#ffffff',
+ 'white':'#ffffff','красный':'#ee3949',
+ 'red':'#ee3949','жёлтый':'#ffce23',
+ 'желтый':'#ffce23','yello
