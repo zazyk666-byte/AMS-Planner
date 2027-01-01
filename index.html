@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMS Planner</title>
+<style>
+body{background:#101418;color:white;font:16px Arial;
+max-width:650px;margin:auto;padding:24px}
+h1{color:#39df91}
+textarea,button{box-sizing:border-box;width:100%;
+padding:15px;border-radius:12px;font-size:17px}
+textarea{background:#20282f;color:white;
+border:1px solid #42505b}
+button{background:#39df91;color:#102018;
+border:0;font-weight:bold;margin-top:16px;cursor:pointer}
+pre{white-space:pre-wrap;background:#20282f;
+padding:20px;border-radius:12px;line-height:1.7}
+small{color:#aab8c5}
+</style>
+</head>
+<body>
+<h1>AMS Planner</h1>
+<small>Bambu Lab · v0.1</small>
+<h2>Планировщик замены катушек</h2>
+<p>Введи последовательность печати по строкам.</p>
+<textarea id="input" rows="8">A1 Чёрный
+A2 Красный
+A3 Жёлтый
+A4 Серый
+A1 Белый
+A2 Синий</textarea>
+<button onclick="calculate()">Рассчитать замены</button>
+<pre id="result">Нажми «Рассчитать замены»</pre>
+<small>Предварительный расчёт. Проверь паузы и состояние
+AMS перед заменой. Программа не управляет принтером.</small>
+<script>
+function calculate(){
+ const rows=document.getElementById("input").value
+ .split("\n").map(x=>x.trim()).filter(Boolean)
+ const slots={},initial=[],changes=[]
+ const result=document.getElementById("result")
+ let active=""
+ try{
+  if(!rows.length)throw Error("Введи цвета")
+  rows.forEach((row,i)=>{
+   const m=/^A([1-4])\s+(.+)$/i.exec(row)
+   if(!m)throw Error("Ошибка в строке "+(i+1))
+   const slot="A"+m[1],color=m[2]
+   if(!slots[slot]){
+    initial.push(slot+" — "+color)
+   }else if(slots[slot].toLowerCase()!==color.toLowerCase()){
+    if(active===slot)
+     throw Error("Этап "+(i+1)+": слот "+slot+
+     " занят. Измени последовательность.")
+    changes.push("Перед этапом "+(i+1)+
+     "\n"+slot+": "+slots[slot]+" → "+color+
+     "\nПредыдущий активный слот: "+active)
+   }
+   slots[slot]=color
+   active=slot
+  })
+  result.textContent="НАЧАЛЬНАЯ ЗАГРУЗКА\n"+
+   initial.join("\n")+"\n\nЗАМЕНЫ: "+changes.length+
+   "\n\n"+(changes.join("\n\n")||"Замены не нужны")
+ }catch(e){result.textContent=e.message}
+}
+</script>
+</body>
+</html>
