@@ -40,7 +40,9 @@ Bug reports, suggestions and contributions are welcome.
 
 ## License
 
-MIT license planned.
+MIT license 
+
+Licensed under the MIT License.
 
 ## Disclaimer
 
